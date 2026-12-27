@@ -1,3 +1,5 @@
+import { Type } from '@sinclair/typebox';
+import { dataEnvelope } from '../../lib/pagination.js';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import {
   DashboardSchema,
@@ -9,6 +11,32 @@ import * as controller from './controller.js';
 
 export const dashboardRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.addHook('preHandler', app.requireAuth);
+
+  app.get(
+    '/bandwidth',
+    {
+      schema: {
+        tags: ['dashboard'],
+        response: {
+          200: SuccessResponse(
+            Type.Union([
+              Type.Null(),
+              Type.Object({
+                source: Type.Union([
+                  Type.Literal('app'),
+                  Type.Literal('atlas'),
+                ]),
+                incoming: Type.Number(),
+                outgoing: Type.Number(),
+              }),
+            ]),
+          ),
+          ...commonErrorResponses,
+        },
+      },
+    },
+    async () => dataEnvelope(await app.getBandwidth()),
+  );
 
   app.get(
     '',

@@ -99,14 +99,16 @@ export async function recordArticleView(
   db: TransactionClient,
   id: string,
 ): Promise<void> {
-  // Raw SQL rather than an update through Prisma, which would also bump
-  // updated_at: that column is the article's dateModified for search
-  // engines and the CMS's "recently edited" order, and a reader isn't an edit.
-  const updated = await db.$executeRaw`
-    UPDATE articles SET view_count = view_count + 1
-    WHERE id = ${id} AND status = 'PUBLISHED'::"ArticleStatus"
-  `;
-  if (updated > 0) {
+  // A read must not change the editorial updatedAt timestamp.
+  const result = await db.$runCommandRaw({
+    update: 'articles',
+    updates: [
+      { q: { _id: id, status: 'PUBLISHED' }, u: { $inc: { viewCount: 1 } } },
+    ],
+  });
+  if (result.writeErrors || result.writeConcernError)
+    throw new Error('Article view update failed');
+  if (result.n === 1) {
     await db.articleView.create({ data: { articleId: id } });
   }
 }

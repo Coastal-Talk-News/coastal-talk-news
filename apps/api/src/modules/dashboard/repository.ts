@@ -4,15 +4,9 @@ const mediaSelect = {
   select: { id: true, storageKey: true, width: true, height: true },
 } as const;
 
-/**
- * Every database on the server, not just this one: that is the figure on
- * Supabase's own usage page. The write-ahead log is left out, as it is there.
- */
 export async function databaseSizeBytes(db: TransactionClient) {
-  const [row] = await db.$queryRaw<Array<{ size: bigint }>>`
-    SELECT COALESCE(SUM(pg_database_size(datname)), 0) AS size FROM pg_database
-  `;
-  return Number(row?.size ?? 0);
+  const stats = await db.$runCommandRaw({ dbStats: 1 });
+  return Number(stats.storageSize ?? 0) + Number(stats.indexSize ?? 0);
 }
 
 export function countArticlesByStatus(db: TransactionClient) {

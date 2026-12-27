@@ -23,7 +23,10 @@ import {
 import { Link } from 'react-router-dom';
 import { dashboardApi } from '../api/dashboard.js';
 import { queryKeys } from '../api/queryKeys.js';
-import { CloudflareUsageCard } from '../features/dashboard/CloudflareUsageCard.js';
+import {
+  CloudflareUsageCard,
+  MongoBandwidthCard,
+} from '../features/dashboard/CloudflareUsageCard.js';
 import { DashboardDate } from '../features/dashboard/DashboardDate.js';
 import { StatCard } from '../features/dashboard/StatCard.js';
 import { UsageMeter } from '../features/dashboard/UsageMeter.js';
@@ -84,6 +87,15 @@ export function DashboardPage() {
     staleTime: 5 * 60_000,
   });
   const usage = usageQuery.data;
+  const bandwidth = useQuery({
+    queryKey: queryKeys.dashboardBandwidth,
+    queryFn: ({ signal }) => dashboardApi.bandwidth(signal),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    retry: 1,
+  });
 
   if (isPending) return <LoadingState label="Loading your newsroom…" />;
   if (isError) {
@@ -108,12 +120,12 @@ export function DashboardPage() {
   const showCloudinary = !usage || usage.storageProvider === 'cloudinary';
   const showCloudflare = !usage || usage.cloudflareEnabled;
   const usageCardCount =
-    (showCloudinary ? 1 : 0) + 2 + (showCloudflare ? 1 : 0);
+    (showCloudinary ? 1 : 0) + 3 + (showCloudflare ? 1 : 0);
   // However many usage cards precede it, Quick Actions closes out their
   // last row exactly - sized to whatever that row has left over, rather
   // than leaving a gap or wrapping onto a half-empty row of its own.
   const QUICK_ACTIONS_SPAN: Record<number, string> = {
-    2: 'sm:col-span-2 lg:col-span-1',
+    5: 'sm:col-span-1 lg:col-span-1',
     3: 'sm:col-span-1 lg:col-span-3',
     4: 'sm:col-span-2 lg:col-span-2',
   };
@@ -210,14 +222,18 @@ export function DashboardPage() {
           />
         )}
 
+        <MongoBandwidthCard
+          usage={bandwidth.isError ? null : (bandwidth.data ?? null)}
+          pending={bandwidth.isPending}
+        />
         <div
-          className={`border-accent-soft bg-accent-soft rounded-card border p-5 ${quickActionsSpan}`}
+          className={`min-w-0 border-accent-soft bg-accent-soft rounded-card border p-5 ${quickActionsSpan}`}
         >
           <p className="mb-3 flex items-center gap-2 font-semibold text-ink">
             <Zap className="text-accent-text size-4" aria-hidden />
             Quick Actions
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 [&>a]:max-w-full [&_button]:h-auto [&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal">
             <Link to="/articles/new">
               <Button size="sm">
                 <Plus className="size-4" aria-hidden />

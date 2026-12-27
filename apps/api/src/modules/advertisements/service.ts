@@ -1,4 +1,3 @@
-import { Prisma } from '@coastal-talk-news/db';
 import type { AdFitMode, AdPlacement, Database } from '@coastal-talk-news/db';
 import type { RichTextContent } from '@coastal-talk-news/types';
 import type { FastifyBaseLogger } from 'fastify';
@@ -140,7 +139,7 @@ function descriptionWrite(
     return {};
   }
   return {
-    description: description ?? Prisma.DbNull,
+    description: description ?? null,
     descriptionText: description ? extractPlainText(description) : null,
   };
 }
@@ -152,7 +151,7 @@ function descriptionKannadaWrite(
     return {};
   }
   return {
-    descriptionKannada: description ?? Prisma.DbNull,
+    descriptionKannada: description ?? null,
     descriptionTextKannada: description ? extractPlainText(description) : null,
   };
 }
@@ -214,11 +213,11 @@ export async function create(
     offsetY: input.offsetY ?? 0,
     startAt,
     endAt,
-    description: input.description ?? Prisma.DbNull,
+    description: input.description ?? null,
     descriptionText: input.description
       ? extractPlainText(input.description)
       : null,
-    descriptionKannada: input.descriptionKannada ?? Prisma.DbNull,
+    descriptionKannada: input.descriptionKannada ?? null,
     descriptionTextKannada: input.descriptionKannada
       ? extractPlainText(input.descriptionKannada)
       : null,

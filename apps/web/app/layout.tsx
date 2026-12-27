@@ -69,8 +69,8 @@ const bodyKannada = Noto_Sans_Kannada({
 });
 
 export const viewport: Viewport = {
-  width: '1280px',
-  initialScale: undefined,
+  width: 'device-width',
+  initialScale: 1,
   viewportFit: 'cover',
 };
 

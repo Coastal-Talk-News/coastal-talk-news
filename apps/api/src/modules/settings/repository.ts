@@ -52,7 +52,7 @@ export interface SiteSettingsWriteData {
 /** Clearing a nullable Json column needs Prisma's own null, not a bare one —
  * a bare null means "leave unchanged" to the query builder. */
 function jsonOrNull(value: object | null) {
-  return value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue);
+  return value === null ? null : (value as Prisma.InputJsonValue);
 }
 
 export function update(

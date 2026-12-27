@@ -11,6 +11,7 @@ allowBuilds:
   # bcrypt and esbuild are native/platform binaries fetched by their install
   # scripts. With builds disallowed, bcrypt throws at require() and Vite has no
   # bundler, so both must stay enabled.
+  '@prisma/client': true
   '@prisma/engines': true
   bcrypt: true
   esbuild: true

@@ -241,7 +241,6 @@ export async function syncArticleMedia(
   if (added.length) {
     await tx.articleMedia.createMany({
       data: added.map((mediaId) => ({ articleId, mediaId })),
-      skipDuplicates: true,
     });
   }
   return removed;
@@ -268,7 +267,6 @@ export async function syncPageMedia(
   if (added.length) {
     await tx.sitePageMedia.createMany({
       data: added.map((mediaId) => ({ page, mediaId })),
-      skipDuplicates: true,
     });
   }
   return removed;
