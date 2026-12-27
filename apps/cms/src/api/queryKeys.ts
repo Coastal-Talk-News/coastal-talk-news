@@ -5,6 +5,7 @@ export const queryKeys = {
   dashboard: ['dashboard'] as const,
   // Apart from `dashboard`, so saving an article does not refetch it: the
   // figures only move on a scale of minutes.
+  dashboardBandwidth: ['dashboard-bandwidth'],
   dashboardUsage: ['dashboard-usage'] as const,
   categories: ['categories'] as const,
   media: ['media'] as const,

@@ -1,7 +1,6 @@
 import type {
   AdFitMode,
   AdPlacement,
-  Prisma,
   TransactionClient,
 } from '@coastal-talk-news/db';
 
@@ -112,9 +111,8 @@ export interface AdvertisementWriteData {
   advertiserName: string;
   mediaId: string;
   detailMediaId: string | null;
-  /** Prisma.DbNull clears the column; a plain null would be rejected. */
-  description: object | typeof Prisma.DbNull;
-  descriptionKannada: object | typeof Prisma.DbNull;
+  description: object | null;
+  descriptionKannada: object | null;
   descriptionText: string | null;
   descriptionTextKannada: string | null;
   destinationUrl: string | null;

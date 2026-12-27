@@ -22,47 +22,42 @@ const categoryIssues = [
   { slug: null },
 ] satisfies Prisma.CategoryWhereInput[];
 
-/** Every article count in one pass, so the page costs one query, not five. */
 export async function countArticleIssues(db: TransactionClient) {
-  const [row] = await db.$queryRaw<
-    Array<{
-      published: number;
-      missingSeoTitle: number;
-      missingMetaDescription: number;
-      missingSlug: number;
-      missingFeaturedImage: number;
-    }>
-  >`
-    SELECT
-      count(*)::int AS "published",
-      count(*) FILTER (WHERE coalesce(trim(seo_title), '') = '')::int AS "missingSeoTitle",
-      count(*) FILTER (WHERE coalesce(trim(meta_description), '') = '')::int AS "missingMetaDescription",
-      count(*) FILTER (WHERE slug IS NULL)::int AS "missingSlug",
-      count(*) FILTER (WHERE media_id IS NULL)::int AS "missingFeaturedImage"
-    FROM articles
-    WHERE status = 'PUBLISHED'::"ArticleStatus"
-  `;
-  return row;
+  const count = (where: Prisma.ArticleWhereInput) =>
+    db.article.count({ where: { ...published, ...where } });
+  const [
+    publishedCount,
+    missingSeoTitle,
+    missingMetaDescription,
+    missingSlug,
+    missingFeaturedImage,
+  ] = await Promise.all([
+    count({}),
+    count({ OR: articleIssues.slice(0, 2) }),
+    count({ OR: articleIssues.slice(2, 4) }),
+    count({ slug: null }),
+    count({ mediaId: null }),
+  ]);
+  return {
+    published: publishedCount,
+    missingSeoTitle,
+    missingMetaDescription,
+    missingSlug,
+    missingFeaturedImage,
+  };
 }
 
 export async function countCategoryIssues(db: TransactionClient) {
-  const [row] = await db.$queryRaw<
-    Array<{
-      active: number;
-      missingSeoTitle: number;
-      missingMetaDescription: number;
-      missingSlug: number;
-    }>
-  >`
-    SELECT
-      count(*)::int AS "active",
-      count(*) FILTER (WHERE coalesce(trim(seo_title), '') = '')::int AS "missingSeoTitle",
-      count(*) FILTER (WHERE coalesce(trim(meta_description), '') = '')::int AS "missingMetaDescription",
-      count(*) FILTER (WHERE slug IS NULL)::int AS "missingSlug"
-    FROM categories
-    WHERE is_active
-  `;
-  return row;
+  const count = (where: Prisma.CategoryWhereInput) =>
+    db.category.count({ where: { ...activeCategory, ...where } });
+  const [active, missingSeoTitle, missingMetaDescription, missingSlug] =
+    await Promise.all([
+      count({}),
+      count({ OR: categoryIssues.slice(0, 2) }),
+      count({ OR: categoryIssues.slice(2, 4) }),
+      count({ slug: null }),
+    ]);
+  return { active, missingSeoTitle, missingMetaDescription, missingSlug };
 }
 
 const withIssues = { ...published, OR: articleIssues };
@@ -94,10 +89,7 @@ export function findArticlesWithIssues(
 export function findCategoriesWithIssues(db: TransactionClient) {
   return db.category.findMany({
     where: { ...activeCategory, OR: categoryIssues },
-    orderBy: [
-      { parentId: { sort: 'asc', nulls: 'first' } },
-      { displayOrder: 'asc' },
-    ],
+    orderBy: [{ parentId: 'asc' }, { displayOrder: 'asc' }],
     select: {
       id: true,
       name: true,

@@ -15,16 +15,12 @@
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "check-types": "prisma generate && tsc",
     "lint": "eslint . --max-warnings 0",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "prisma db seed",
-    "db:reset-2fa": "node --env-file-if-exists=../../apps/api/.env --import tsx prisma/reset-two-factor.ts",
-    "db:fix-migration-checksums": "node --env-file-if-exists=../../apps/api/.env --import tsx prisma/fix-migration-checksums.ts"
+    "db:reset-2fa": "node --env-file-if-exists=../../apps/api/.env --import tsx prisma/reset-two-factor.ts"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "7.10.0",
-    "@prisma/client": "7.10.0"
+    "@prisma/client": "6.19.3"
   },
   "devDependencies": {
     "@coastal-talk-news/eslint-config": "workspace:*",
@@ -33,7 +29,7 @@
     "@types/node": "^26.4.1",
     "bcrypt": "^6.0.0",
     "eslint": "^10.9.1",
-    "prisma": "7.10.0",
+    "prisma": "6.19.3",
     "tsx": "^4.23.13",
     "typescript": "7.0.2"
   }

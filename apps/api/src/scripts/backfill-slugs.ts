@@ -32,7 +32,10 @@ try {
     const slug = await uniqueArticleSlug(db, base, article.id);
     // Raw, so updated_at keeps meaning "last edited": it is the article's
     // dateModified for search engines, and adding a slug is not an edit.
-    await db.$executeRaw`UPDATE articles SET slug = ${slug} WHERE id = ${article.id}`;
+    await db.$runCommandRaw({
+      update: 'articles',
+      updates: [{ q: { _id: article.id, slug: null }, u: { $set: { slug } } }],
+    });
   }
 
   const categories = await db.category.findMany({
@@ -42,7 +45,10 @@ try {
   });
   for (const category of categories) {
     const slug = await generateUniqueSlug(db, category.name, category.id);
-    await db.$executeRaw`UPDATE categories SET slug = ${slug} WHERE id = ${category.id}`;
+    await db.$runCommandRaw({
+      update: 'categories',
+      updates: [{ q: { _id: category.id, slug: null }, u: { $set: { slug } } }],
+    });
   }
 
   console.log(

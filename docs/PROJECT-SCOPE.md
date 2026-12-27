@@ -110,9 +110,9 @@ brand-new articles preview too. Nothing is saved or stored anywhere, not even br
 the response; the CMS hands that response straight to the already-open tab over `postMessage`,
 which renders it at `/preview`, marked noindex, no-store, with a "Preview" banner. No token, no
 server-side store, no second request - the built page exists only in the two tabs' memory for as
-long as they stay open. The CMS needs `VITE_WEB_URL` (the reader site's address) to open it. The site pins a 1280px layout on phones, so sizes
-scale with the page; in a window narrower than 640px pictures never wrap text and keep at least
-half the column.
+long as they stay open. The CMS needs `VITE_WEB_URL` (the reader site's address) to open it. The
+site uses a device-width viewport so responsive breakpoints match the actual screen; in a window
+narrower than 640px pictures never wrap text and keep at least half the column.
 
 **View / copy link.** For a published article, the Publish card and the article list row both
 get a View live article link (opens the real `/article/<slug>` page) and a Copy link button. Draft
@@ -169,8 +169,8 @@ section links now use slugs.
 - **Kept as they were:** search results are `noindex, follow`; previews are `noindex, nofollow`
   with no canonical; unknown articles and sections return a real 404. The `lang` attribute follows
   the UI language; no hreflang, since the two languages share URLs.
-- **Not changed:** the viewport stays at the fixed 1280px layout chosen for phones (see Article
-  page) — switching to `device-width` is a separate design decision.
+- **Responsive viewport:** phones use `device-width`, so page breakpoints apply at the actual
+  screen width.
 - **Google Search Console:** an optional verification code in SEO → Search defaults emits the
   `google-site-verification` meta tag on every page; nothing is emitted when it's empty.
 

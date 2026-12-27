@@ -6,7 +6,6 @@
     "build:api": "turbo run build --filter=api",
     "build:cms": "turbo run build --filter=cms",
     "build:web": "turbo run build --filter=web",
-    "db:deploy": "pnpm --filter @coastal-talk-news/db db:deploy",
     "dev": "turbo run dev",
     "dev:api": "turbo dev --filter=api",
     "dev:cms": "turbo dev --filter=cms",

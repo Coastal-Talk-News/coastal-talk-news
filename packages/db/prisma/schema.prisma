@@ -6,14 +6,12 @@
 //      once nothing references it, via the API's central release check.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated"
+  provider = "prisma-client-js"
 }
 
-// Prisma 7 no longer accepts `url` here. Migrate reads it from prisma.config.ts;
-// the client gets it via a driver adapter (src/index.ts).
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
 }
 
 /// Also used for SiteSettings.defaultUiLanguage, a fixed config value — V1 has
@@ -72,16 +70,16 @@ enum AdFitMode {
 }
 
 model MediaAsset {
-  id         String   @id @default(uuid(7))
+  id         String   @id @default(uuid(7)) @map("_id")
   filename   String
-  storageKey String   @unique @map("storage_key")
-  mimeType   String   @map("mime_type")
-  fileSize   Int      @map("file_size")
+  storageKey String   @unique
+  mimeType   String
+  fileSize   Int
   /// Captured by Sharp on upload so frontends can reserve layout space and ad
   /// zones can lay out by aspect ratio without measuring images.
   width      Int
   height     Int
-  createdAt  DateTime @default(now()) @map("created_at")
+  createdAt  DateTime @default(now())
 
   featuredForArticles Article[]       @relation("ArticleFeaturedImage")
   ogImageForArticles  Article[]       @relation("ArticleOgImage")
@@ -107,9 +105,9 @@ model MediaAsset {
 /// no chains. Goes with the article when it is deleted — a deleted article's
 /// links 404 rather than redirecting somewhere else.
 model ArticleSlugRedirect {
-  slug      String   @id
-  articleId String   @map("article_id")
-  createdAt DateTime @default(now()) @map("created_at")
+  slug      String   @id @map("_id")
+  articleId String
+  createdAt DateTime @default(now())
 
   article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
 
@@ -118,9 +116,9 @@ model ArticleSlugRedirect {
 }
 
 model ArticleView {
-  id        String   @id @default(uuid(7))
-  articleId String   @map("article_id")
-  viewedAt  DateTime @default(now()) @map("viewed_at")
+  id        String   @id @default(uuid(7)) @map("_id")
+  articleId String
+  viewedAt  DateTime @default(now())
 
   article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
 
@@ -130,22 +128,22 @@ model ArticleView {
 }
 
 model Category {
-  id              String   @id @default(uuid(7))
+  id              String   @id @default(uuid(7)) @map("_id")
   name            String   @unique
   /// Shown instead of `name` when a reader has the site set to Kannada. The
   /// API and CMS require it on every save; the column stays nullable so
   /// categories that predate it keep working, falling back to `name`.
-  nameKannada     String?  @map("name_kannada")
+  nameKannada     String?
   description     String?
-  isActive        Boolean  @default(true) @map("is_active")
-  displayOrder    Int      @map("display_order")
-  mediaId         String?  @map("media_id")
+  isActive        Boolean  @default(true)
+  displayOrder    Int
+  mediaId         String?
   /// Nullable — null means top-level. Grouping can nest to any depth, but a
   /// category can only hold articles directly (via Article.categoryId) or
   /// have children, never both — enforced in the service layer, not by the
   /// DB. Cycle prevention (a category can't become its own ancestor) is also
   /// service-layer only.
-  parentId        String?  @map("parent_id")
+  parentId        String?
   /// The section's address: /category/<slug>. Made from the name when the
   /// category is created and never changed by renaming it, so links stay
   /// valid; an editor can change it by hand. Nullable only so rows written
@@ -153,13 +151,13 @@ model Category {
   slug            String?  @unique
   /// Search-result title and description for the section page; the public
   /// site falls back to "<name> News | <site>" and a generic line.
-  seoTitle        String?  @map("seo_title")
-  metaDescription String?  @map("meta_description")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  seoTitle        String?
+  metaDescription String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   media    MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: Restrict)
-  parent   Category?   @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  parent   Category?   @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   children Category[]  @relation("CategoryHierarchy")
   articles Article[]
 
@@ -169,11 +167,11 @@ model Category {
 }
 
 model Article {
-  id         String  @id @default(uuid(7))
+  id         String  @id @default(uuid(7)) @map("_id")
   /// Nullable in the database, but the API requires a category on create.
-  categoryId String? @map("category_id")
-  mediaId    String? @map("media_id")
-  ogImageId  String? @map("og_image_id")
+  categoryId String?
+  mediaId    String?
+  ogImageId  String?
 
   language            Language
   headline            String
@@ -183,23 +181,23 @@ model Article {
   content             Json
   /// How the featured image is framed on the article page: only what differs
   /// from the default (full width, centred, uncropped), so most rows hold `{}`.
-  featuredImageLayout Json     @default("{}") @map("featured_image_layout")
+  featuredImageLayout Json     @default("{}")
   /// Flattened plain text of content, maintained by the API for search.
-  contentText         String   @map("content_text")
-  youtubeUrl          String?  @map("youtube_url")
+  contentText         String
+  youtubeUrl          String?
   tags                String[] @default([])
 
   priority        ArticlePriority @default(NORMAL)
   status          ArticleStatus   @default(DRAFT)
   /// Null until first published.
-  publicationDate DateTime?       @map("publication_date")
+  publicationDate DateTime?
   /// Optional scheduled end: from this moment the article is off the public
   /// site, though it stays Published in the CMS. Like breaking news, the time
   /// is the source of truth, so nothing has to flip a stored status.
-  endAt           DateTime?       @map("end_at")
+  endAt           DateTime?
 
-  seoTitle        String? @map("seo_title")
-  metaDescription String? @map("meta_description")
+  seoTitle        String?
+  metaDescription String?
   /// The public address: /article/<slug>, in the headline's own language (a
   /// Kannada headline gives a Kannada slug). Made from the headline when none
   /// is given, and never changed by a headline edit. Nullable only for rows
@@ -211,17 +209,14 @@ model Article {
   /// stayed for half the article's estimated read time. A running total;
   /// `views` below is the same reads, timestamped, so they can be counted
   /// by period (today, this week...) without re-scanning every article.
-  viewCount Int @default(0) @map("view_count")
+  viewCount Int @default(0)
 
   views ArticleView[]
 
   slugRedirects ArticleSlugRedirect[]
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  /// Generated column maintained by Postgres; GIN-indexed for article search.
-  searchVector Unsupported("tsvector")? @map("search_vector")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   category Category?      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   media    MediaAsset?    @relation("ArticleFeaturedImage", fields: [mediaId], references: [id], onDelete: Restrict)
@@ -238,13 +233,14 @@ model Article {
 /// The images placed inside an article's body, kept in step with `content` by
 /// the API so a picture in use cannot be deleted from the media library.
 model ArticleMedia {
-  articleId String @map("article_id")
-  mediaId   String @map("media_id")
+  id        String @id @default(uuid(7)) @map("_id")
+  articleId String
+  mediaId   String
 
   article Article    @relation(fields: [articleId], references: [id], onDelete: Cascade)
   media   MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
 
-  @@id([articleId, mediaId])
+  @@unique([articleId, mediaId])
   @@index([mediaId])
   @@map("article_media")
 }
@@ -254,19 +250,18 @@ enum SitePage {
   ADVERTISE
   PRIVACY
   TERMS
-
-  @@map("site_page")
 }
 
 /// The same for the rich-text pages held in site settings. A page is named,
 /// not referenced, because settings is a single row.
 model SitePageMedia {
+  id      String   @id @default(uuid(7)) @map("_id")
   page    SitePage
-  mediaId String   @map("media_id")
+  mediaId String
 
   media MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
 
-  @@id([page, mediaId])
+  @@unique([page, mediaId])
   @@index([mediaId])
   @@map("site_page_media")
 }
@@ -280,18 +275,18 @@ model SitePageMedia {
 /// state is startAt <= now <= (endAt ?? never), computed at query time
 /// (CLAUDE.md §13).
 model BreakingNews {
-  id                String    @id @default(uuid(7))
+  id                String    @id @default(uuid(7)) @map("_id")
   headline          String
   /// Shown instead of `headline` when a reader has the site set to Kannada;
   /// null falls back to `headline`.
-  headlineKannada   String?   @map("headline_kannada")
-  articleUrl        String    @map("article_url")
+  headlineKannada   String?
+  articleUrl        String
   /// Used for Kannada readers; null falls back to `articleUrl`.
-  articleUrlKannada String?   @map("article_url_kannada")
-  startAt           DateTime  @map("start_at")
-  endAt             DateTime? @map("end_at")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
+  articleUrlKannada String?
+  startAt           DateTime
+  endAt             DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   @@index([startAt, endAt])
   @@map("breaking_news")
@@ -303,34 +298,34 @@ model BreakingNews {
 /// enforced in the service layer, not a DB constraint. displayOrder still
 /// orders ads within whichever zone they land in, not which zone they land in.
 model Advertisement {
-  id              String      @id @default(uuid(7))
-  mediaId         String      @map("media_id")
+  id                     String      @id @default(uuid(7)) @map("_id")
+  mediaId                String
   /// Larger creative shown on the ad's own page, where there is room for it.
-  detailMediaId   String?     @map("detail_media_id")
-  advertiserName  String      @map("advertiser_name")
+  detailMediaId          String?
+  advertiserName         String
   /// Optional: an advertiser may have no website of their own to link to.
-  destinationUrl  String?     @map("destination_url")
+  destinationUrl         String?
   /// Whether readers should open the ad's own detail page instead of the
   /// advertiser URL. Existing ads retain the internal-page behaviour.
-  showMoreInformation Boolean @default(true) @map("show_more_information")
+  showMoreInformation    Boolean     @default(true)
   /// Tiptap document, rendered only on the ad's own page.
-  description     Json?
+  description            Json?
   /// Kannada version of the ad-page copy; falls back to description when empty.
-  descriptionKannada Json? @map("description_kannada")
+  descriptionKannada     Json?
   /// Plain-text mirror of description, so listings and meta tags never have to
   /// load and walk the document.
-  descriptionText String?     @map("description_text")
-  descriptionTextKannada String? @map("description_text_kannada")
+  descriptionText        String?
+  descriptionTextKannada String?
   /// Position within its own placement zone, ascending - set only by the CMS
   /// drag-to-reorder action (PATCH .../order), never by hand. Top and Sidebar
   /// are ordered independently: this column is compared only against other
   /// rows sharing the same placement, never across zones.
-  displayOrder    Int         @default(0) @map("display_order")
-  placement       AdPlacement @default(SIDEBAR)
+  displayOrder           Int         @default(0)
+  placement              AdPlacement @default(SIDEBAR)
   /// Masthead and Top ads only (see the enum) - defaults to the gap-free
   /// choice so an untouched ad never shows an uneven space, but every
   /// Masthead or Top ad's admin can change it per ad.
-  fitMode         AdFitMode   @default(FIT_SHRINK) @map("fit_mode")
+  fitMode                AdFitMode   @default(FIT_SHRINK)
   /// How the creative is framed inside the slot the advertiser bought, set in
   /// the CMS by dragging and zooming the image the way a profile-picture
   /// cropper works. 100 means the whole image sits inside the slot; above
@@ -339,15 +334,15 @@ model Advertisement {
   /// width alone and lets height follow the artwork. Meaningful for every
   /// Masthead and Top ad, independent of fitMode - fitMode only decides
   /// what happens to whatever this doesn't cover.
-  zoom            Int         @default(100)
+  zoom                   Int         @default(100)
   /// Pan, as a percentage of the slot's own width and height, applied before
   /// the zoom. 0/0 is centred.
-  offsetX         Int         @default(0) @map("offset_x")
-  offsetY         Int         @default(0) @map("offset_y")
-  startAt         DateTime    @map("start_at")
-  endAt           DateTime    @map("end_at")
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
+  offsetX                Int         @default(0)
+  offsetY                Int         @default(0)
+  startAt                DateTime
+  endAt                  DateTime
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
 
   media       MediaAsset  @relation("AdvertisementImage", fields: [mediaId], references: [id], onDelete: Restrict)
   detailMedia MediaAsset? @relation("AdvertisementDetailImage", fields: [detailMediaId], references: [id], onDelete: Restrict)
@@ -361,25 +356,25 @@ model Advertisement {
 
 /// Single-tier admin access — no role column by design.
 model CmsUser {
-  id           String @id @default(uuid(7))
+  id           String @id @default(uuid(7)) @map("_id")
   name         String
   email        String @unique
   /// bcrypt hash. Never returned by any endpoint, never logged.
-  passwordHash String @map("password_hash")
+  passwordHash String
 
   /// The authenticator secret, sealed with AES-256-GCM (see the API's
   /// SecretBox) so a copy of this table alone can't mint codes. Written only
   /// once the user has proved their authenticator works. Never returned.
-  totpSecret    String?   @map("totp_secret")
+  totpSecret    String?
   /// Null means two-factor isn't set up yet: the next sign-in enrols instead
   /// of asking for a code. Set at the moment the first code is confirmed.
-  totpEnabledAt DateTime? @map("totp_enabled_at")
+  totpEnabledAt DateTime?
   /// Highest 30-second time step already accepted, so a code that was used
   /// (or sniffed) can't be replayed inside its validity window.
-  totpLastStep  Int?      @map("totp_last_step")
+  totpLastStep  Int?
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   recoveryCodes CmsRecoveryCode[]
   sessions      CmsSession[]
@@ -393,15 +388,15 @@ model CmsUser {
 /// outright by the API's periodic sweep rather than flagged inactive - there
 /// is no reason to keep it around.
 model CmsSession {
-  id         String   @id @map("token_hash")
-  userId     String   @map("user_id")
-  createdAt  DateTime @default(now()) @map("created_at")
+  id         String   @id @map("_id")
+  userId     String
+  createdAt  DateTime @default(now())
   /// Bumped on every authenticated request; the idle timeout is measured
   /// from this, separately from the absolute `expiresAt`.
-  lastSeenAt DateTime @map("last_seen_at")
-  expiresAt  DateTime @map("expires_at")
-  userAgent  String?  @map("user_agent")
-  ipAddress  String?  @map("ip_address")
+  lastSeenAt DateTime
+  expiresAt  DateTime
+  userAgent  String?
+  ipAddress  String?
 
   user CmsUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -416,11 +411,11 @@ model CmsSession {
 /// One-time codes for a lost authenticator. Only a keyed hash is stored: the
 /// code itself is shown once, at creation, and never again.
 model CmsRecoveryCode {
-  id        String    @id @default(uuid(7))
-  userId    String    @map("user_id")
-  codeHash  String    @unique @map("code_hash")
-  usedAt    DateTime? @map("used_at")
-  createdAt DateTime  @default(now()) @map("created_at")
+  id        String    @id @default(uuid(7)) @map("_id")
+  userId    String
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
   user CmsUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -430,72 +425,81 @@ model CmsRecoveryCode {
 
 /// Effectively a singleton — exactly one row, created by the seed.
 model SiteSettings {
-  id       String  @id @default(uuid(7))
-  siteName String  @map("site_name")
+  id       String  @id @default(uuid(7)) @map("_id")
+  siteName String
   tagline  String?
 
-  logoMediaId    String? @map("logo_media_id")
-  faviconMediaId String? @map("favicon_media_id")
+  logoMediaId    String?
+  faviconMediaId String?
 
-  contactEmail   String? @map("contact_email")
-  contactPhone   String? @map("contact_phone")
-  contactAddress String? @map("contact_address")
+  contactEmail   String?
+  contactPhone   String?
+  contactAddress String?
 
   /// Each standalone page owns its heading, intro and body. All optional:
   /// an empty field falls back to a site-wide value, so the pages render
   /// before anyone has filled them in. Contact details are not duplicated
   /// here — every page reads the single set above.
-  aboutTitle          String? @map("about_title")
-  aboutIntro          String? @map("about_intro")
+  aboutTitle          String?
+  aboutIntro          String?
   /// Tiptap document JSON, same shape as Article.content — rendered by the
   /// reader site's own node renderer, never as HTML.
-  aboutContent        Json?   @map("about_content")
+  aboutContent        Json?
   /// Kannada body for the About page. Null falls back to `aboutContent` (the
   /// English body) — see the reader-site service layer, not the DB.
-  aboutContentKannada Json?   @map("about_content_kannada")
+  aboutContentKannada Json?
 
-  contactTitle String? @map("contact_title")
-  contactIntro String? @map("contact_intro")
-  contactHours String? @map("contact_hours")
+  contactTitle String?
+  contactIntro String?
+  contactHours String?
 
-  advertiseTitle   String? @map("advertise_title")
-  advertiseIntro   String? @map("advertise_intro")
-  advertiseContent Json?   @map("advertise_content")
+  advertiseTitle   String?
+  advertiseIntro   String?
+  advertiseContent Json?
 
   /// The Privacy Policy page's body, a Tiptap document like the page bodies
   /// above. Only a body: the page's heading is fixed, not editable.
-  privacyContent Json? @map("privacy_content")
-  termsContent   Json? @map("terms_content")
+  privacyContent Json?
+  termsContent   Json?
 
-  facebookUrl        String? @map("facebook_url")
-  instagramUrl       String? @map("instagram_url")
-  youtubeUrl         String? @map("youtube_url")
-  xUrl               String? @map("x_url")
+  facebookUrl        String?
+  instagramUrl       String?
+  youtubeUrl         String?
+  xUrl               String?
   /// Separate links because the newsroom runs distinct WhatsApp channels per
   /// content language, not one shared channel — matches Article.language.
   /// The reader site picks whichever matches its current UI-language toggle.
-  whatsappEnglishUrl String? @map("whatsapp_english_url")
-  whatsappKannadaUrl String? @map("whatsapp_kannada_url")
+  whatsappEnglishUrl String?
+  whatsappKannadaUrl String?
 
-  defaultUiLanguage Language @default(KANNADA) @map("default_ui_language")
+  defaultUiLanguage Language @default(KANNADA)
 
   /// Backstop cache window for a reader-site article page, in minutes - a
   /// publish/edit invalidates it immediately regardless.
-  articleCacheMinutes Int @default(60) @map("article_cache_minutes")
+  articleCacheMinutes Int @default(60)
 
-  defaultSeoTitle        String? @map("default_seo_title")
-  defaultMetaDescription String? @map("default_meta_description")
-  defaultOgImageId       String? @map("default_og_image_id")
+  defaultSeoTitle        String?
+  defaultMetaDescription String?
+  defaultOgImageId       String?
   /// The content of Google Search Console's verification meta tag. Emitted on
   /// the reader site only when set.
-  googleSiteVerification String? @map("google_site_verification")
+  googleSiteVerification String?
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   logo           MediaAsset? @relation("SettingsLogo", fields: [logoMediaId], references: [id], onDelete: Restrict)
   favicon        MediaAsset? @relation("SettingsFavicon", fields: [faviconMediaId], references: [id], onDelete: Restrict)
   defaultOgImage MediaAsset? @relation("SettingsDefaultOgImage", fields: [defaultOgImageId], references: [id], onDelete: Restrict)
 
   @@map("site_settings")
+}
+
+// UTC ISO minute keys sort chronologically. Counts are bytes across API instances.
+model BandwidthMinute {
+  id String @id @map("_id")
+  incoming Float
+  outgoing Float
+
+  @@map("bandwidth_minutes")
 }

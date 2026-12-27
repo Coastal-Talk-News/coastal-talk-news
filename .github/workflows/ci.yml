@@ -16,7 +16,7 @@ jobs:
     env:
       # prisma generate resolves the datasource env var at load time even though
       # it never connects. A syntactically valid placeholder is enough.
-      DATABASE_URL: postgresql://user:password@localhost:5432/placeholder
+      DATABASE_URL: mongodb://localhost:27017/placeholder
 
     steps:
       - uses: actions/checkout@v4

@@ -12,6 +12,10 @@ const EnvSchema = Type.Object({
   ),
   PORT: Type.Integer({ default: 3000, minimum: 1, maximum: 65535 }),
 
+  ATLAS_PROJECT_ID: Type.Optional(Type.String()),
+  ATLAS_PROCESS_IDS: Type.Optional(Type.String()),
+  ATLAS_CLIENT_ID: Type.Optional(Type.String()),
+  ATLAS_CLIENT_SECRET: Type.Optional(Type.String()),
   DATABASE_URL: Type.String({ minLength: 1 }),
 
   SESSION_SECRET: Type.String({ minLength: 32 }),
